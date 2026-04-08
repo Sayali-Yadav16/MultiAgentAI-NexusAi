@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEXUS AI — Multi-Agent System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c12;
+    --surface: #0d1520;
+    --surface2: #121c2a;
+    --border: rgba(99,179,237,0.12);
+    --accent: #63b3ed;
+    --accent2: #4fd1c5;
+    --accent3: #f6ad55;
+    --danger: #fc8181;
+    --text: #e2e8f0;
+    --muted: #718096;
+    --glow: rgba(99,179,237,0.15);
+    --success: #68d391;
+    --r: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid Background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: 56px 1fr;
+    height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Header ── */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,12,18,0.9);
+    backdrop-filter: blur(12px);
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-dot { color: var(--accent3); -webkit-text-fill-color: var(--accent3); }
+
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Sidebar ── */
+  nav {
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    background: rgba(8,12,18,0.6);
+  }
+
+  .nav-section {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 12px 12px 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--surface); }
+  .nav-item.active {
+    color: var(--accent);
+    background: rgba(99,179,237,0.08);
+    border-color: rgba(99,179,237,0.2);
+  }
+
+  .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+  .nav-badge {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: var(--accent);
+    color: var(--bg);
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-weight: 700;
+  }
+
+  /* ── Main ── */
+  main {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel { display: none; flex-direction: column; height: 100%; }
+  .panel.active { display: flex; }
+
+  /* ── Chat Panel ── */
+  .chat-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .chat-welcome {
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .chat-welcome h2 {
+    font-size: 28px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+
+  .chat-welcome p { color: var(--muted); font-size: 14px; max-width: 360px; margin: 0 auto 24px; }
+
+  .quick-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .quick-prompt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .quick-prompt:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(99,179,237,0.05);
+  }
+
+  /* ── Messages ── */
+  .msg {
+    display: flex;
+    gap: 12px;
+    max-width: 780px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .msg.user .msg-avatar { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .msg.assistant .msg-avatar { background: var(--surface2); border: 1px solid var(--border); }
+
+  .msg-body { display: flex; flex-direction: column; gap: 6px; }
+
+  .msg-bubble {
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 600px;
+  }
+
+  .msg.user .msg-bubble {
+    background: linear-gradient(135deg, var(--accent), #4a90d9);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.assistant .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .agent-tag {
+    background: rgba(99,179,237,0.1);
+    border: 1px solid rgba(99,179,237,0.25);
+    color: var(--accent);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Chat Input ── */
+  .chat-input-area {
+    padding: 16px 24px 20px;
+    border-top: 1px solid var(--border);
+    background: rgba(8,12,18,0.8);
+    backdrop-filter: blur(8px);
+  }
+
+  .chat-input-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+
+  #chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'Syne', sans-serif;
+    resize: none;
+    max-height: 120px;
+    line-height: 1.5;
+  }
+
+  #chat-input::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Typing indicator ── */
+  .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing span {
+    width: 6px; height: 6px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+  /* ── Data Panels ── */
+  .panel-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .panel-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+
+  .panel-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+
+  .btn-primary:hover { opacity: 0.85; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .panel-content { padding: 20px 24px; overflow-y: auto; flex: 1; }
+
+  /* ── Cards ── */
+  .card-grid { display: grid; gap: 12px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .card:hover {
+    border-color: rgba(99,179,237,0.3);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .card-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .priority-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .priority-high { background: rgba(252,129,129,0.15); color: var(--danger); border: 1px solid rgba(252,129,129,0.3); }
+  .priority-medium { background: rgba(246,173,85,0.15); color: var(--accent3); border: 1px solid rgba(246,173,85,0.3); }
+  .priority-low { background: rgba(104,211,145,0.15); color: var(--success); border: 1px solid rgba(104,211,145,0.3); }
+
+  .card-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: rgba(99,179,237,0.08);
+    color: var(--accent);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+
+  .card-date {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .status-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  .status-pending { background: rgba(246,173,85,0.1); color: var(--accent3); border: 1px solid rgba(246,173,85,0.2); }
+  .status-completed { background: rgba(104,211,145,0.1); color: var(--success); border: 1px solid rgba(104,211,145,0.2); }
+
+  /* ── Dashboard ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stat-icon { position: absolute; right: 14px; top: 14px; font-size: 20px; opacity: 0.15; }
+
+  /* ── Agent Cards ── */
+  .agent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .agent-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+
+  .agent-card:hover {
+    border-color: rgba(99,179,237,0.3);
+    box-shadow: 0 0 20px var(--glow);
+  }
+
+  .agent-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  .agent-name { font-size: 13px; font-weight: 700; }
+  .agent-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  .agent-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--success);
+    margin-top: auto;
+  }
+
+  .agent-status::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 6px var(--success);
+  }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    width: 420px;
+    max-width: 90vw;
+    animation: fadeUp 0.2s ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .modal h3 { font-size: 16px; font-weight: 800; margin-bottom: 16px; }
+
+  .field { margin-bottom: 14px; }
+
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .field input, .field textarea, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select option { background: var(--surface); }
+
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ── Empty State ── */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty p { font-size: 13px; }
+
+  /* ── Loading ── */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .shell { grid-template-columns: 1fr; }
+    nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Header -->
+  <header>
+    <div class="logo">NEXUS<span class="logo-dot">·</span>AI</div>
+    <div class="header-badge">MULTI-AGENT</div>
+    <div class="header-right">
+      <div class="status-dot"></div>
+      <span style="font-size:12px;color:var(--muted)">5 Agents Online</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <nav>
+    <div class="nav-section">Navigation</div>
+    <div class="nav-item active" data-panel="chat" onclick="showPanel('chat', this)">
+      <span class="nav-icon">💬</span> Chat
+    </div>
+    <div class="nav-item" data-panel="dashboard" onclick="showPanel('dashboard', this)">
+      <span class="nav-icon">⚡</span> Dashboard
+    </div>
+
+    <div class="nav-section">Workspace</div>
+    <div class="nav-item" data-panel="tasks" onclick="showPanel('tasks', this)">
+      <span class="nav-icon">✅</span> Tasks
+      <span class="nav-badge" id="task-count">–</span>
+    </div>
+    <div class="nav-item" data-panel="calendar" onclick="showPanel('calendar', this)">
+      <span class="nav-icon">📅</span> Calendar
+      <span class="nav-badge" id="event-count">–</span>
+    </div>
+    <div class="nav-item" data-panel="notes" onclick="showPanel('notes', this)">
+      <span class="nav-icon">📝</span> Notes
+      <span class="nav-badge" id="note-count">–</span>
+    </div>
+
+    <div class="nav-section">System</div>
+    <div class="nav-item" data-panel="agents" onclick="showPanel('agents', this)">
+      <span class="nav-icon">🤖</span> Agents
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main>
+
+    <!-- ── Chat Panel ── -->
+    <div class="panel active" id="panel-chat">
+      <div class="chat-container" id="chat-messages">
+        <div class="chat-welcome" id="welcome-screen">
+          <h2>Hello, I'm NEXUS</h2>
+          <p>Your AI-powered productivity system. Ask me anything about your tasks, calendar, or let me research topics for you.</p>
+          <div class="quick-prompts">
+            <div class="quick-prompt" onclick="sendQuick(this)">Show my tasks</div>
+            <div class="quick-prompt" onclick="sendQuick(this)">What's on my calendar today?</div>
+            <div class="quick-prompt" onclick="sendQuick(this)">Create a high priority task: Review hackathon code</div>
+            <div class="quick-prompt" onclick="sendQuick(this)">Summarize my notes</div>
+            <div class="quick-prompt" onclick="sendQuick(this)">Research: latest AI agent frameworks 2025</div>
+            <div class="quick-prompt" onclick="sendQuick(this)">Schedule a team meeting tomorrow at 10am</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="chat-input-wrap">
+          <textarea id="chat-input" rows="1" placeholder="Ask NEXUS anything..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:6px;padding:0 4px;">
+          Primary Agent → Routes to TaskAgent · CalendarAgent · NotesAgent · ResearchAgent
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Dashboard ── -->
+    <div class="panel" id="panel-dashboard">
+      <div class="panel-header">
+        <div class="panel-title">⚡ Dashboard</div>
+      </div>
+      <div class="panel-content" id="dashboard-content">
+        <div class="loading"><div class="spinner"></div> Loading stats...</div>
+      </div>
+    </div>
+
+    <!-- ── Tasks ── -->
+    <div class="panel" id="panel-tasks">
+      <div class="panel-header">
+        <div class="panel-title">✅ Tasks</div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" onclick="openModal('task')">+ New Task</button>
+        </div>
+      </div>
+      <div class="panel-content" id="tasks-content">
+        <div class="loading"><div class="spinner"></div> Loading tasks...</div>
+      </div>
+    </div>
+
+    <!-- ── Calendar ── -->
+    <div class="panel" id="panel-calendar">
+      <div class="panel-header">
+        <div class="panel-title">📅 Calendar</div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" onclick="openModal('event')">+ New Event</button>
+        </div>
+      </div>
+      <div class="panel-content" id="calendar-content">
+        <div class="loading"><div class="spinner"></div> Loading events...</div>
+      </div>
+    </div>
+
+    <!-- ── Notes ── -->
+    <div class="panel" id="panel-notes">
+      <div class="panel-header">
+        <div class="panel-title">📝 Notes</div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" onclick="openModal('note')">+ New Note</button>
+        </div>
+      </div>
+      <div class="panel-content" id="notes-content">
+        <div class="loading"><div class="spinner"></div> Loading notes...</div>
+      </div>
+    </div>
+
+    <!-- ── Agents ── -->
+    <div class="panel" id="panel-agents">
+      <div class="panel-header">
+        <div class="panel-title">🤖 Agent Network</div>
+      </div>
+      <div class="panel-content">
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-icon" style="background:rgba(99,179,237,0.1)">🧠</div>
+            <div class="agent-name">Primary Agent</div>
+            <div class="agent-desc">Orchestrates all sub-agents. Analyzes intent, delegates tasks, and synthesizes responses.</div>
+            <div class="agent-status">ACTIVE · claude-sonnet-4</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-icon" style="background:rgba(104,211,145,0.1)">✅</div>
+            <div class="agent-name">Task Agent</div>
+            <div class="agent-desc">Creates, updates, prioritizes, and manages tasks with structured data extraction.</div>
+            <div class="agent-status">ACTIVE · Sub-Agent</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-icon" style="background:rgba(246,173,85,0.1)">📅</div>
+            <div class="agent-name">Calendar Agent</div>
+            <div class="agent-desc">Manages events, schedules meetings, finds free slots, and handles time conflicts.</div>
+            <div class="agent-status">ACTIVE · Sub-Agent</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-icon" style="background:rgba(159,122,234,0.1)">📝</div>
+            <div class="agent-name">Notes Agent</div>
+            <div class="agent-desc">Stores, retrieves, and summarizes information. Full-text search across all notes.</div>
+            <div class="agent-status">ACTIVE · Sub-Agent</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-icon" style="background:rgba(252,129,129,0.1)">🔍</div>
+            <div class="agent-name">Research Agent</div>
+            <div class="agent-desc">Uses Anthropic web search tool to find current information and summarize findings.</div>
+            <div class="agent-status">ACTIVE · Sub-Agent</div>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <div class="panel-title" style="font-size:14px;margin-bottom:12px;">🔧 Registered MCP Tools</div>
+          <div id="tools-list" style="display:grid;gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Modals ── -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="closeModal(event)">
+  <!-- Task Modal -->
+  <div class="modal" id="modal-task">
+    <h3>➕ New Task</h3>
+    <div class="field">
+      <label>Title *</label>
+      <input type="text" id="task-title" placeholder="What needs to be done?" />
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="task-desc" placeholder="Add more details..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field">
+        <label>Priority</label>
+        <select id="task-priority">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Due Date</label>
+        <input type="date" id="task-due" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Tags (comma-separated)</label>
+      <input type="text" id="task-tags" placeholder="work, dev, review" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createTask()">Create Task</button>
+    </div>
+  </div>
+
+  <!-- Event Modal -->
+  <div class="modal" id="modal-event" style="display:none;">
+    <h3>📅 New Event</h3>
+    <div class="field">
+      <label>Title *</label>
+      <input type="text" id="event-title" placeholder="Event name" />
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="event-desc" placeholder="Event details..."></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field">
+        <label>Start Time *</label>
+        <input type="datetime-local" id="event-start" />
+      </div>
+      <div class="field">
+        <label>End Time *</label>
+        <input type="datetime-local" id="event-end" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <input type="text" id="event-location" placeholder="Zoom, Office, etc." />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createEvent()">Create Event</button>
+    </div>
+  </div>
+
+  <!-- Note Modal -->
+  <div class="modal" id="modal-note" style="display:none;">
+    <h3>📝 New Note</h3>
+    <div class="field">
+      <label>Title *</label>
+      <input type="text" id="note-title" placeholder="Note title" />
+    </div>
+    <div class="field">
+      <label>Content *</label>
+      <textarea id="note-content" placeholder="Write your note..." style="min-height:120px;"></textarea>
+    </div>
+    <div class="field">
+      <label>Tags (comma-separated)</label>
+      <input type="text" id="note-tags" placeholder="ideas, research, personal" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createNote()">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+// Dynamically set API base URL - works for both local and cloud deployments
+const API = window.location.origin;  // Uses current domain (localhost:8000 or cloud URL)
+let sessionId = 'session_' + Date.now();
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPanel(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'tasks') loadTasks();
+  if (name === 'calendar') loadEvents();
+  if (name === 'notes') loadNotes();
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'agents') loadAgents();
+}
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function sendQuick(el) {
+  document.getElementById('chat-input').value = el.textContent;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  const welcome = document.getElementById('welcome-screen');
+  if (welcome) welcome.remove();
+
+  appendMessage('user', msg, []);
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  // Show typing
+  const typingId = appendTyping();
+
+  try {
+    const res = await fetch(`${API}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, session_id: sessionId })
+    });
+    const data = await res.json();
+    removeTyping(typingId);
+    appendMessage('assistant', data.response || data.detail || 'Error', data.agents_used || []);
+    refreshCounts();
+  } catch (err) {
+    removeTyping(typingId);
+    appendMessage('assistant', '⚠️ Could not connect to backend. Make sure the server is running on port 8000.', []);
+  }
+
+  document.getElementById('send-btn').disabled = false;
+}
+
+function appendMessage(role, text, agents) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  
+  const agentTags = agents.map(a => `<span class="agent-tag">${a}</span>`).join(' ');
+  
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'user' ? '👤' : '🧠'}</div>
+    <div class="msg-body">
+      <div class="msg-bubble">${text.replace(/\n/g, '<br>')}</div>
+      ${agents.length ? `<div class="msg-meta">${agentTags}</div>` : ''}
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function appendTyping() {
+  const container = document.getElementById('chat-messages');
+  const id = 'typing-' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = id;
+  div.innerHTML = `
+    <div class="msg-avatar">🧠</div>
+    <div class="msg-body">
+      <div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ── Tasks ─────────────────────────────────────────────────────────────────────
+async function loadTasks() {
+  const el = document.getElementById('tasks-content');
+  try {
+    const res = await fetch(`${API}/api/tasks`);
+    const data = await res.json();
+    const tasks = data.tasks || [];
+    document.getElementById('task-count').textContent = tasks.filter(t => t.status === 'pending').length;
+    
+    if (!tasks.length) {
+      el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><p>No tasks yet. Create one or ask NEXUS!</p></div>`;
+      return;
+    }
+
+    el.innerHTML = `<div class="card-grid">${tasks.map(t => `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">${t.title}</div>
+          <span class="priority-badge priority-${t.priority}">${t.priority}</span>
+        </div>
+        ${t.description ? `<div class="card-desc">${t.description}</div>` : ''}
+        <div class="card-footer">
+          <span class="status-chip status-${t.status}">${t.status}</span>
+          ${(t.tags||[]).map(tag => `<span class="tag">${tag}</span>`).join('')}
+          ${t.due_date ? `<span class="card-date">📅 ${t.due_date}</span>` : ''}
+          ${t.status === 'pending' ? `<button class="btn btn-ghost" style="padding:2px 10px;font-size:11px;margin-left:auto" onclick="completeTask('${t.id}')">Complete</button>` : ''}
+        </div>
+      </div>
+    `).join('')}</div>`;
+  } catch {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>Backend not connected</p></div>`;
+  }
+}
+
+async function completeTask(id) {
+  await fetch(`${API}/api/tasks/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'completed' })
+  });
+  loadTasks();
+}
+
+async function createTask() {
+  const title = document.getElementById('task-title').value.trim();
+  if (!title) return;
+  const tags = document.getElementById('task-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+  await fetch(`${API}/api/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title,
+      description: document.getElementById('task-desc').value,
+      priority: document.getElementById('task-priority').value,
+      due_date: document.getElementById('task-due').value || null,
+      tags
+    })
+  });
+  closeModal();
+  loadTasks();
+}
+
+// ── Events ────────────────────────────────────────────────────────────────────
+async function loadEvents() {
+  const el = document.getElementById('calendar-content');
+  try {
+    const res = await fetch(`${API}/api/events`);
+    const data = await res.json();
+    const events = data.events || [];
+    document.getElementById('event-count').textContent = events.length;
+    
+    if (!events.length) {
+      el.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><p>No events yet. Schedule something!</p></div>`;
+      return;
+    }
+
+    el.innerHTML = `<div class="card-grid">${events.map(e => `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📅 ${e.title}</div>
+        </div>
+        ${e.description ? `<div class="card-desc">${e.description}</div>` : ''}
+        <div class="card-footer">
+          <span class="tag">🕐 ${e.start_time}</span>
+          ${e.location ? `<span class="tag">📍 ${e.location}</span>` : ''}
+        </div>
+      </div>
+    `).join('')}</div>`;
+  } catch {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>Backend not connected</p></div>`;
+  }
+}
+
+async function createEvent() {
+  const title = document.getElementById('event-title').value.trim();
+  if (!title) return;
+  const start = document.getElementById('event-start').value.replace('T', ' ');
+  const end = document.getElementById('event-end').value.replace('T', ' ');
+  await fetch(`${API}/api/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title,
+      description: document.getElementById('event-desc').value,
+      start_time: start,
+      end_time: end,
+      location: document.getElementById('event-location').value
+    })
+  });
+  closeModal();
+  loadEvents();
+}
+
+// ── Notes ─────────────────────────────────────────────────────────────────────
+async function loadNotes() {
+  const el = document.getElementById('notes-content');
+  try {
+    const res = await fetch(`${API}/api/notes`);
+    const data = await res.json();
+    const notes = data.notes || [];
+    document.getElementById('note-count').textContent = notes.length;
+    
+    if (!notes.length) {
+      el.innerHTML = `<div class="empty"><div class="empty-icon">📝</div><p>No notes yet. Save some info!</p></div>`;
+      return;
+    }
+
+    el.innerHTML = `<div class="card-grid">${notes.map(n => `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📝 ${n.title}</div>
+        </div>
+        <div class="card-desc">${n.content.substring(0, 150)}${n.content.length > 150 ? '...' : ''}</div>
+        <div class="card-footer">
+          ${(n.tags||[]).map(t => `<span class="tag">${t}</span>`).join('')}
+          <span class="card-date">${n.created_at?.substring(0,10) || ''}</span>
+        </div>
+      </div>
+    `).join('')}</div>`;
+  } catch {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>Backend not connected</p></div>`;
+  }
+}
+
+async function createNote() {
+  const title = document.getElementById('note-title').value.trim();
+  const content = document.getElementById('note-content').value.trim();
+  if (!title || !content) return;
+  const tags = document.getElementById('note-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+  await fetch(`${API}/api/notes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, content, tags })
+  });
+  closeModal();
+  loadNotes();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const el = document.getElementById('dashboard-content');
+  try {
+    const [tasksRes, eventsRes, notesRes] = await Promise.all([
+      fetch(`${API}/api/tasks`).then(r => r.json()),
+      fetch(`${API}/api/events`).then(r => r.json()),
+      fetch(`${API}/api/notes`).then(r => r.json())
+    ]);
+    
+    const tasks = tasksRes.tasks || [];
+    const events = eventsRes.events || [];
+    const notes = notesRes.notes || [];
+    const pending = tasks.filter(t => t.status === 'pending').length;
+    const high = tasks.filter(t => t.priority === 'high' && t.status === 'pending').length;
+    const today = new Date().toISOString().substring(0, 10);
+    const todayEvents = events.filter(e => e.start_time?.startsWith(today)).length;
+
+    el.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value">${tasks.length}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-label">Pending</div>
+          <div class="stat-value">${pending}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔴</div>
+          <div class="stat-label">High Priority</div>
+          <div class="stat-value">${high}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Today's Events</div>
+          <div class="stat-value">${todayEvents}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📝</div>
+          <div class="stat-label">Total Notes</div>
+          <div class="stat-value">${notes.length}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🤖</div>
+          <div class="stat-label">Active Agents</div>
+          <div class="stat-value">5</div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <div class="panel-title" style="font-size:14px;margin-bottom:12px;">🔴 High Priority Tasks</div>
+        <div class="card-grid">
+          ${tasks.filter(t => t.priority === 'high' && t.status === 'pending').slice(0, 3).map(t => `
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">${t.title}</div>
+                <span class="priority-badge priority-high">HIGH</span>
+              </div>
+              ${t.due_date ? `<div class="card-desc">Due: ${t.due_date}</div>` : ''}
+            </div>
+          `).join('') || '<div class="empty"><p>No high priority tasks 🎉</p></div>'}
+        </div>
+      </div>
+    `;
+  } catch {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>Connect your backend to see stats</p></div>`;
+  }
+}
+
+// ── Agents ────────────────────────────────────────────────────────────────────
+async function loadAgents() {
+  try {
+    const res = await fetch(`${API}/api/agents/status`);
+    const data = await res.json();
+    const tools = data.tools_registered || [];
+    document.getElementById('tools-list').innerHTML = tools.map(t => `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);background:rgba(99,179,237,0.1);padding:2px 8px;border-radius:4px;flex-shrink:0;">${t.name}</span>
+        <span style="font-size:12px;color:var(--muted)">${t.description}</span>
+      </div>
+    `).join('');
+  } catch {
+    document.getElementById('tools-list').innerHTML = `<div class="empty"><p>Backend not connected</p></div>`;
+  }
+}
+
+// ── Modals ────────────────────────────────────────────────────────────────────
+let activeModal = null;
+
+function openModal(type) {
+  const backdrop = document.getElementById('modal-backdrop');
+  ['task', 'event', 'note'].forEach(t => {
+    document.getElementById('modal-' + t).style.display = t === type ? 'block' : 'none';
+  });
+  backdrop.classList.add('open');
+  activeModal = type;
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-backdrop')) return;
+  document.getElementById('modal-backdrop').classList.remove('open');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+async function refreshCounts() {
+  try {
+    const [t, e, n] = await Promise.all([
+      fetch(`${API}/api/tasks`).then(r => r.json()),
+      fetch(`${API}/api/events`).then(r => r.json()),
+      fetch(`${API}/api/notes`).then(r => r.json())
+    ]);
+    document.getElementById('task-count').textContent = (t.tasks||[]).filter(x => x.status === 'pending').length;
+    document.getElementById('event-count').textContent = e.count || 0;
+    document.getElementById('note-count').textContent = n.count || 0;
+  } catch {}
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+refreshCounts();
+</script>
+</body>
+</html>

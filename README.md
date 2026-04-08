@@ -4,6 +4,9 @@
 
 ---
 
+<img width="1919" height="1004" alt="image" src="https://github.com/user-attachments/assets/51e52470-a757-4308-99fa-cf98922f4223" />
+
+
 ## 🏗️ Architecture
 
 ```

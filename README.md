@@ -4,7 +4,30 @@
 
 ---
 
-<img width="1919" height="1004" alt="image" src="https://github.com/user-attachments/assets/51e52470-a757-4308-99fa-cf98922f4223" />
+<img width="1919" height="813" alt="image" src="https://github.com/user-attachments/assets/0310905b-4ed4-4a22-89bb-6bc87f5420b2" />
+
+
+Task Window 
+
+<img width="1917" height="751" alt="image" src="https://github.com/user-attachments/assets/a28e95ad-3a55-477a-945e-dba131148394" />
+
+New Task
+<img width="1118" height="819" alt="image" src="https://github.com/user-attachments/assets/f5cb44dd-d888-462a-9776-a4931f8bc03a" />
+
+Calendar
+<img width="1919" height="684" alt="image" src="https://github.com/user-attachments/assets/c35a1b2b-600f-45af-bfa9-4073c16030b1" />
+
+Add Event
+<img width="735" height="753" alt="image" src="https://github.com/user-attachments/assets/77fa71ec-5415-4e13-9c34-abaf89bbfed2" />
+
+Notes
+<img width="1905" height="793" alt="image" src="https://github.com/user-attachments/assets/117f7b15-8951-4346-a2fa-d9ba260e2643" />
+
+Add New Note
+<img width="764" height="691" alt="image" src="https://github.com/user-attachments/assets/5a46af65-363a-4e25-9203-97b059694027" />
+
+Agents
+<img width="1919" height="807" alt="image" src="https://github.com/user-attachments/assets/8ab53b3d-168a-46f0-8c02-60d90c8607a5" />
 
 
 ## 🏗️ Architecture
